@@ -11,7 +11,7 @@ let bg = 0;
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
-  rxtx.connect(this);  // activate rxtx
+  rxtx.connect(this); // activate rxtx
 }
 
 function draw() {
@@ -26,12 +26,19 @@ function draw() {
  * @param {number} theEvent.id - The unique identifier, the device id.
  * @param {Array<number>} theEvent.value - An array of numerical values
  * representing the event's data.
- * @param {Function} theEvent.getValueAt - A method to retrieve a value at 
- * a given index. Takes an index as an argument and returns the 
- * corresponding value. No type checking is performed; the returned value 
+ * @param {Function} theEvent.getValueAt - A method to retrieve a value at
+ * a given index. Takes an index as an argument and returns the
+ * corresponding value. No type checking is performed; the returned value
  * depends on the data received.
  */
 function rxtxEvent(theEvent) {
   // change the color value of global variable 'bg'
   bg = theEvent.getValueAt(0) == 1 ? color(200) : color(40);
 }
+
+// function keyPressed() {
+//   if (key === "r") {
+//     console.log("forget all ports");
+//     rxtx.forgetPorts();
+//   }
+// }

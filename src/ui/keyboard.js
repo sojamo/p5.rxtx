@@ -45,6 +45,9 @@ export const keyPressed = (theState) => {
         case "p":
           theState.debug.print = !theState.debug.print;
           break;
+          case "r":
+          theState.forgetPorts();
+          break;
         case "s":
           const l = theState.image.label;
           const t = getFormattedTimeStamp();
@@ -54,7 +57,7 @@ export const keyPressed = (theState) => {
           saveCanvas(label, theState.image.format);
           break;
         case "v":
-          console.log(`p5.rxtx ${VERSION} by sojamo`);
+          console.log(`p5.rxtx version ${VERSION} by sojamo`);
           break;
       }
     }

@@ -12,7 +12,7 @@ To develop this library there are 2 modes: dev and build; dev-mode (npm run dev)
 ### dev-0.2
 
 - Improve error messages and notifications. Currently these messages are printed to the console but should be visible to the user on canvas. 
-- manage to handle multiple devices 
+- manage and handle multiple devices 
 
 
 ## CDN
@@ -33,7 +33,9 @@ To develop this library there are 2 modes: dev and build; dev-mode (npm run dev)
 
    This tags the current state of `main` as `v0.2.1`
 
-4. Access p5.rxtx via jsDelivr which will use the tag when referencing or uses the latest version if indicated
+4. Purge the cache of a @latest or version aliased URL to force your users to get the new updated version. Otherwise they might wait up to 7 days. Go to [jsdelivr.com/tools/purge](https://www.jsdelivr.com/tools/purge)
+
+5. Access p5.rxtx via jsDelivr which will use the tag when referencing or uses the latest version if indicated
 
    ```
    https://cdn.jsdelivr.net/gh/sojamo/p5.rxtx@latest/lib/p5.rxtx.min.js

@@ -198,8 +198,15 @@ const readFromPort = async (theState) => {
       if (value) handleIncomingData(value, theState);
     }
   } catch (err) {
-    console.log("Error during read:", err);
-    throw err;
+    // Check if error is due to port being forgotten or disconnected
+    if (err.message.includes("device has been lost") ||
+        err.message.includes("NetworkError") ||
+        !theState.connected) {
+      console.log("Port disconnected during read operation");
+    } else {
+      console.log("Error during read:", err);
+      throw err;
+    }
   } finally {
     cleanupResources(theState.port, theState).then(() =>
       console.log("Resources cleaned up.")
@@ -223,12 +230,136 @@ const cleanupResources = async (thePort, theState) => {
     if (theState.reader) {
       await theState.reader.cancel();
       theState.reader.releaseLock();
+      theState.reader = null;
     }
     if (theState.writer) {
       await theState.writer.close();
       theState.writer.releaseLock();
+      theState.writer = null;
     }
   } catch (err) {
     console.log("Error during cleanup:", err);
+  }
+};
+
+/**
+ * Forgets (revokes access to) a specific serial port using the Web Serial API.
+ *
+ * This function uses the SerialPort.forget() method to revoke the browser's
+ * permission to access the specified port. After forgetting a port, it will
+ * no longer appear in the list returned by navigator.serial.getPorts(), and
+ * the user will need to grant permission again to reconnect to it.
+ *
+ * @param {SerialPort} thePort - The serial port to forget.
+ * @param {Object} theState - The application state object to update.
+ * @returns {Promise<boolean>} - Resolves to `true` if the port was successfully
+ *                               forgotten; otherwise, `false`.
+ */
+export const forgetPort = async (thePort, theState) => {
+  if (!thePort) {
+    console.log("No port provided to forget.");
+    return false;
+  }
+
+  try {
+    // Disconnect first to stop reading loop
+    theState.connected = false;
+
+    // Cancel the reader to stop the reading loop immediately
+    if (theState.reader) {
+      try {
+        await theState.reader.cancel();
+      } catch (err) {
+        // Reader may already be cancelled
+      }
+    }
+
+    // Wait for reading to stop and cleanup to complete
+    await new Promise(resolve => setTimeout(resolve, 300));
+
+    // Remove from connected ports array
+    if (theState.connectedPorts) {
+      theState.connectedPorts = theState.connectedPorts.filter(
+        connectedPort => connectedPort.thePort !== thePort
+      );
+    }
+
+    // Update state to reflect disconnection
+    updateState(theState, {
+      connected: false,
+      port: null,
+      reader: null,
+      writer: null,
+      io: false,
+    });
+
+    // Close the port properly before forgetting it
+    try {
+      if (thePort.readable || thePort.writable) {
+        await thePort.close();
+      }
+    } catch (err) {
+      // Port may already be closed, ignore error
+    }
+
+    // Forget the port using Web Serial API
+    await thePort.forget();
+
+    console.log("Port forgotten successfully:", thePort.getInfo());
+    return true;
+  } catch (err) {
+    console.log("Error forgetting port:", err);
+    return false;
+  }
+};
+
+/**
+ * Forgets (revokes access to) all previously granted serial ports.
+ *
+ * This function retrieves all available ports and attempts to forget each one.
+ * It cleans up all connections and resets the application state. After calling
+ * this function, the user will need to grant permission again to connect to
+ * any serial port.
+ *
+ * @param {Object} theState - The application state object to update.
+ * @returns {Promise<Object>} - Resolves to an object with:
+ *   - success: boolean indicating if all ports were forgotten
+ *   - forgotten: number of ports successfully forgotten
+ *   - failed: number of ports that failed to be forgotten
+ */
+export const forgetAllPorts = async (theState) => {
+  let forgotten = 0;
+  let failed = 0;
+
+  try {
+    const ports = await getAvailablePorts();
+    console.log(`Attempting to forget ${ports.length} port(s)`);
+
+    for (const port of ports) {
+      const success = await forgetPort(port, theState);
+      if (success) {
+        forgotten++;
+      } else {
+        failed++;
+      }
+    }
+
+    // Clear the connected ports array completely
+    theState.connectedPorts = [];
+
+    console.log(`Port forget operation completed. Forgotten: ${forgotten}, Failed: ${failed}`);
+
+    return {
+      success: failed === 0,
+      forgotten,
+      failed
+    };
+  } catch (err) {
+    console.log("Error forgetting all ports:", err);
+    return {
+      success: false,
+      forgotten,
+      failed: failed + 1
+    };
   }
 };

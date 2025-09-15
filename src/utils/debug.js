@@ -93,6 +93,7 @@ const createOrUpdateDebugLayer = (theState, theDimensions) => {
 const drawDebug = (theState, theLayer, theDimensions) => {
   drawBackground(theLayer, theDimensions);
   drawHeader(theLayer, theState.debug.data.id);
+  drawConnectionStatus(theLayer, theState.connected);
   drawValueBars(
     theLayer,
     theState.debug.data.value,
@@ -124,6 +125,27 @@ const drawHeader = (theLayer, theDeviceId) => {
   theLayer.translate(20, 20);
   theLayer.fill(255);
   theLayer.text(`Device ${theDeviceId}`, 0, 0);
+  theLayer.pop();
+};
+
+/**
+ * Draws the serial port connection status indicator
+ * @param {Object} theLayer - Graphics layer to draw on
+ * @param {boolean} isConnected - Whether the serial port is connected
+ */
+const drawConnectionStatus = (theLayer, isConnected) => {
+  theLayer.push();
+  theLayer.translate(300, 20);
+
+  // Draw connection indicator circle
+  theLayer.noStroke();
+  theLayer.fill(isConnected ? [0, 255, 0] : [255, 60, 60]); // Green if connected, red if not
+  theLayer.circle(0, 0, 12);
+
+  // Draw status text
+  theLayer.fill(255);
+  theLayer.text(isConnected ? "Connected" : "Disconnected", 15, 5);
+
   theLayer.pop();
 };
 

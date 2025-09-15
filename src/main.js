@@ -1,5 +1,6 @@
 import { environmentCheck, initWith } from "./init";
 import { rxtxSendTo } from "./serial/data";
+import { forgetAllPorts } from "./serial/port";
 
 const state = {};
 
@@ -25,6 +26,7 @@ const state = {};
  * @public
  */
 export const connect = async (theApp, theArgs = {}) => {
+  state.forgetPorts = forgetPorts;
   initWith(theApp, theArgs, state);
 };
 
@@ -90,9 +92,69 @@ export const getValues = () => {
   return state.value || [];
 };
 
+/**
+ * Converts a JavaScript object into a JSON string and sends it.
+ *
+ * This function takes an object formatted as JSON data, 
+ * serializes it into a JSON string, and then passes that string 
+ * along with a system state to the `rxtxSendTo` function 
+ * for transmission.
+ * 
+ * Note: The `state` variable and the function `rxtxSendTo` are 
+ * assumed to be available in the outer scope.
+ *
+ * @param {Object} theJSONformattedData - The data object to be serialized and sent.
+ */
 export const send = (theJSONformattedData) => {
   const str = JSON.stringify(theJSONformattedData);
   rxtxSendTo(state, str);
+};
+
+/**
+ * Constructs a JSON message with an identifier and a 
+ * list of numeric values, then sends it.
+ *
+ * This function creates a JSON object where the `id` field 
+ * is set to the supplied identifier, and the `value` 
+ * field is an array containing one or more numbers. The spread 
+ * parameter `...theValue` ensures that whether a single number 
+ * or multiple numbers are provided, the `value` property 
+ * will always be an array.
+ *
+ * After constructing the JSON object, the function calls `send` 
+ * to serialize and transmit the message.
+ *
+ * @param {string|number} theId - The identifier for the message.
+ * @param {...number} theValue - One or more numeric values to include in the message.
+ */
+export function rxtxSend(theId, ...theValue) {
+  const json = { id: theId, value: [].concat(theValue) };
+  send(json);
+}
+
+/**
+ * Forgets all previously granted serial ports, forcing the user to
+ * grant permission again on the next connection attempt.
+ *
+ * This function revokes browser access to all serial ports that were
+ * previously granted permission. After calling this function, the
+ * next call to connect will prompt the user to select a port again,
+ * effectively reinitiating the connection process.
+ *
+ * @returns {Promise<Object>} A promise that resolves to an object with:
+ *   - success: boolean indicating if all ports were forgotten successfully
+ *   - forgotten: number of ports successfully forgotten
+ *   - failed: number of ports that failed to be forgotten
+ *
+ * @example
+ * // Call this function to reset port permissions:
+ * const result = await rxtx.forgetAllPorts();
+ * console.log(`Forgotten ${result.forgotten} ports`);
+ *
+ * @public
+ */
+export const forgetPorts = async () => {
+  return await forgetAllPorts(state);
 };
 
 /**
